@@ -1,0 +1,10 @@
+.env
+.env.*
+*.env
+credentials.json
+*.pem
+*.key
+.credentials
+
+# test dependencies
+tests/node_modules/

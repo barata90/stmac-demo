@@ -1,0 +1,38 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Solver and UI tests
+    # pinned: ubuntu-latest now resolves to Ubuntu 26.04, where Playwright 1.56.1 cannot install Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Solver and UI tests
+        run: npm test
+      - name: Performance report (informational, does not gate)
+        if: success()
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/single-file"
+          cp reference/single-file.html "$RUNNER_TEMP/single-file/index.html"
+          node perf.mjs --compare "$RUNNER_TEMP/single-file/index.html"
